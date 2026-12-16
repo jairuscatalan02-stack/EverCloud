@@ -1,0 +1,6 @@
+{
+  "name": "EverCloud",
+  "description": "Free cloud phone console with perpetual runtime, virtual device management, live interactive screen streaming, and cloud snapshots.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

@@ -1,0 +1,17 @@
+<resources>
+    <string name="app_name">EverCloud</string>
+    <string name="tagline_forever">Forever Cloud Phones · Zero Paywall</string>
+    <string name="sign_in_with_google">Sign in with Google</string>
+    <string name="nav_fleet">Fleet</string>
+    <string name="nav_devices">Devices</string>
+    <string name="nav_snapshots">Snapshots</string>
+    <string name="forever_badge">∞ FOREVER</string>
+    <string name="no_paywall_guarantee">100% Free · Unlimited Runtime · No Paywall</string>
+    <string name="cd_app_hero">EverCloud virtual phone cluster artwork</string>
+    <string name="cd_auth_backdrop">EverCloud compute rings backdrop</string>
+    <string name="cd_back">Navigate back</string>
+    <string name="cd_power_toggle">Toggle cloud phone power</string>
+    <string name="cd_create_phone">Create cloud phone</string>
+    <string name="cd_snapshot">Create cloud snapshot</string>
+    <string name="cd_sign_out">Sign out</string>
+</resources>

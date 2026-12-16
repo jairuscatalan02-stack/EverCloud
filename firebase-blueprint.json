@@ -1,0 +1,193 @@
+{
+  "entities": {
+    "CloudPhone": {
+      "title": "CloudPhone",
+      "description": "A persistent virtual cloud phone instance with perpetual forever runtime.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "name": {
+          "type": "string",
+          "description": "User-assigned label for the virtual phone"
+        },
+        "profileId": {
+          "type": "string",
+          "description": "Hardware/OS preset identifier"
+        },
+        "osFamily": {
+          "type": "string",
+          "enum": ["IOS", "ANDROID", "GAMING", "TABLET"],
+          "description": "Target OS family rendered by the virtual phone"
+        },
+        "deviceModel": {
+          "type": "string",
+          "description": "Emulated phone model name"
+        },
+        "osVersion": {
+          "type": "string",
+          "description": "Emulated OS version label"
+        },
+        "region": {
+          "type": "string",
+          "description": "Cloud compute region"
+        },
+        "ramGb": {
+          "type": "integer",
+          "description": "Allocated virtual RAM in GB"
+        },
+        "storageGb": {
+          "type": "integer",
+          "description": "Allocated virtual storage in GB"
+        },
+        "refreshHz": {
+          "type": "integer",
+          "description": "Stream refresh rate in Hz"
+        },
+        "status": {
+          "type": "string",
+          "enum": ["RUNNING", "STANDBY", "REBOOTING"],
+          "description": "Current cloud instance power state"
+        },
+        "foreverMode": {
+          "type": "boolean",
+          "description": "Perpetual zero-timeout keep-alive enabled"
+        },
+        "darkAppearance": {
+          "type": "boolean",
+          "description": "Virtual OS dark appearance setting"
+        },
+        "wallpaperIndex": {
+          "type": "integer",
+          "description": "Selected virtual OS wallpaper index"
+        },
+        "installedApps": {
+          "type": "array",
+          "description": "Installed virtual apps on the cloud phone"
+        },
+        "notesText": {
+          "type": "string",
+          "description": "Notes saved inside the virtual phone"
+        },
+        "uptimeMinutes": {
+          "type": "integer",
+          "description": "Accumulated cloud uptime minutes"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "name",
+        "profileId",
+        "osFamily",
+        "deviceModel",
+        "osVersion",
+        "region",
+        "ramGb",
+        "storageGb",
+        "refreshHz",
+        "status",
+        "foreverMode",
+        "darkAppearance",
+        "wallpaperIndex",
+        "installedApps",
+        "notesText",
+        "uptimeMinutes",
+        "createdAt",
+        "updatedAt"
+      ]
+    },
+    "PhoneSnapshot": {
+      "title": "PhoneSnapshot",
+      "description": "A saved cloud state snapshot of a virtual cloud phone.",
+      "type": "object",
+      "properties": {
+        "userId": {
+          "type": "string",
+          "description": "Authenticated owner UID"
+        },
+        "phoneId": {
+          "type": "string",
+          "description": "Source CloudPhone document ID"
+        },
+        "phoneName": {
+          "type": "string",
+          "description": "Display name of the source cloud phone"
+        },
+        "deviceModel": {
+          "type": "string",
+          "description": "Model name at snapshot time"
+        },
+        "osFamily": {
+          "type": "string",
+          "enum": ["IOS", "ANDROID", "GAMING", "TABLET"],
+          "description": "OS family at snapshot time"
+        },
+        "label": {
+          "type": "string",
+          "description": "Snapshot label"
+        },
+        "installedApps": {
+          "type": "array",
+          "description": "Installed apps captured in the snapshot"
+        },
+        "notesText": {
+          "type": "string",
+          "description": "Virtual Notes content captured in the snapshot"
+        },
+        "sizeMb": {
+          "type": "integer",
+          "description": "Snapshot image size in MB"
+        },
+        "createdAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server creation timestamp via FieldValue.serverTimestamp()"
+        },
+        "updatedAt": {
+          "type": "string",
+          "format": "date-time",
+          "description": "Server update timestamp via FieldValue.serverTimestamp()"
+        }
+      },
+      "required": [
+        "userId",
+        "phoneId",
+        "phoneName",
+        "deviceModel",
+        "osFamily",
+        "label",
+        "installedApps",
+        "notesText",
+        "sizeMb",
+        "createdAt",
+        "updatedAt"
+      ]
+    }
+  },
+  "firestore": {
+    "/users/{userId}/cloud_phones/{phoneId}": {
+      "schema": {
+        "$ref": "#/entities/CloudPhone"
+      },
+      "description": "User-owned persistent virtual cloud phones"
+    },
+    "/users/{userId}/snapshots/{snapshotId}": {
+      "schema": {
+        "$ref": "#/entities/PhoneSnapshot"
+      },
+      "description": "User-owned cloud phone state snapshots"
+    }
+  }
+}

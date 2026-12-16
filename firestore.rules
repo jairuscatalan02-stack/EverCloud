@@ -1,0 +1,138 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    // Global default deny
+    match /{document=**} {
+      allow read, write: if false;
+    }
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(userId) {
+      return isSignedIn() && request.auth.uid == userId;
+    }
+
+    function isValidId(id) {
+      return id is string && id.size() >= 1 && id.size() <= 128 && id.matches('^[a-zA-Z0-9_\\-]+$');
+    }
+
+    function incoming() {
+      return request.resource.data;
+    }
+
+    function existing() {
+      return resource.data;
+    }
+
+    function isValidOsFamily(val) {
+      return val in ['IOS', 'ANDROID', 'GAMING', 'TABLET'];
+    }
+
+    function isValidPhoneStatus(val) {
+      return val in ['RUNNING', 'STANDBY', 'REBOOTING'];
+    }
+
+    function isValidCloudPhone(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.name is string && data.name.size() >= 1 && data.name.size() <= 50 &&
+        data.profileId is string && data.profileId.size() >= 1 && data.profileId.size() <= 60 &&
+        data.osFamily is string && isValidOsFamily(data.osFamily) &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 60 &&
+        data.osVersion is string && data.osVersion.size() >= 1 && data.osVersion.size() <= 40 &&
+        data.region is string && data.region.size() >= 1 && data.region.size() <= 40 &&
+        data.ramGb is int && data.ramGb >= 2 && data.ramGb <= 64 &&
+        data.storageGb is int && data.storageGb >= 32 && data.storageGb <= 2048 &&
+        data.refreshHz is int && data.refreshHz >= 60 && data.refreshHz <= 240 &&
+        data.status is string && isValidPhoneStatus(data.status) &&
+        data.foreverMode is bool &&
+        data.darkAppearance is bool &&
+        data.wallpaperIndex is int && data.wallpaperIndex >= 0 && data.wallpaperIndex <= 10 &&
+        data.installedApps is list && data.installedApps.size() <= 20 &&
+        (data.installedApps.size() == 0 || data.installedApps[0] is string) &&
+        data.notesText is string && data.notesText.size() <= 2000 &&
+        data.uptimeMinutes is int && data.uptimeMinutes >= 0 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    function isValidPhoneSnapshot(data) {
+      return data.userId is string && data.userId.size() >= 1 && data.userId.size() <= 128 &&
+        data.phoneId is string && isValidId(data.phoneId) &&
+        data.phoneName is string && data.phoneName.size() >= 1 && data.phoneName.size() <= 50 &&
+        data.deviceModel is string && data.deviceModel.size() >= 1 && data.deviceModel.size() <= 60 &&
+        data.osFamily is string && isValidOsFamily(data.osFamily) &&
+        data.label is string && data.label.size() >= 1 && data.label.size() <= 60 &&
+        data.installedApps is list && data.installedApps.size() <= 20 &&
+        (data.installedApps.size() == 0 || data.installedApps[0] is string) &&
+        data.notesText is string && data.notesText.size() <= 2000 &&
+        data.sizeMb is int && data.sizeMb >= 1 && data.sizeMb <= 100000 &&
+        data.createdAt is timestamp && data.createdAt <= request.time &&
+        data.updatedAt is timestamp && data.updatedAt <= request.time;
+    }
+
+    match /users/{userId}/cloud_phones/{phoneId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(phoneId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(phoneId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'name', 'profileId', 'osFamily', 'deviceModel', 'osVersion',
+          'region', 'ramGb', 'storageGb', 'refreshHz', 'status', 'foreverMode',
+          'darkAppearance', 'wallpaperIndex', 'installedApps', 'notesText',
+          'uptimeMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'name', 'profileId', 'osFamily', 'deviceModel', 'osVersion',
+          'region', 'ramGb', 'storageGb', 'refreshHz', 'status', 'foreverMode',
+          'darkAppearance', 'wallpaperIndex', 'installedApps', 'notesText',
+          'uptimeMinutes', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidCloudPhone(incoming());
+
+      allow update: if isOwner(userId) &&
+        isValidId(phoneId) &&
+        isValidCloudPhone(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().createdAt == existing().createdAt &&
+        (
+          // Action: Power / status / uptime / forever toggle
+          incoming().diff(existing()).affectedKeys().hasOnly(['status', 'foreverMode', 'uptimeMinutes', 'updatedAt']) ||
+          // Action: Rename / region / specs config
+          incoming().diff(existing()).affectedKeys().hasOnly(['name', 'region', 'ramGb', 'storageGb', 'refreshHz', 'updatedAt']) ||
+          // Action: Virtual OS state (appearance, wallpaper, installed apps, notes, restore snapshot)
+          incoming().diff(existing()).affectedKeys().hasOnly(['darkAppearance', 'wallpaperIndex', 'installedApps', 'notesText', 'updatedAt'])
+        );
+    }
+
+    match /users/{userId}/snapshots/{snapshotId} {
+      allow list: if isOwner(userId);
+      allow get, delete: if isOwner(userId) && isValidId(snapshotId);
+
+      allow create: if isOwner(userId) &&
+        isValidId(snapshotId) &&
+        incoming().userId == request.auth.uid &&
+        incoming().keys().hasAll([
+          'userId', 'phoneId', 'phoneName', 'deviceModel', 'osFamily',
+          'label', 'installedApps', 'notesText', 'sizeMb', 'createdAt', 'updatedAt'
+        ]) &&
+        incoming().keys().hasOnly([
+          'userId', 'phoneId', 'phoneName', 'deviceModel', 'osFamily',
+          'label', 'installedApps', 'notesText', 'sizeMb', 'createdAt', 'updatedAt'
+        ]) &&
+        isValidPhoneSnapshot(incoming()) &&
+        exists(/databases/$(database)/documents/users/$(userId)/cloud_phones/$(incoming().phoneId));
+
+      allow update: if isOwner(userId) &&
+        isValidId(snapshotId) &&
+        isValidPhoneSnapshot(incoming()) &&
+        incoming().userId == existing().userId &&
+        incoming().phoneId == existing().phoneId &&
+        incoming().createdAt == existing().createdAt &&
+        incoming().diff(existing()).affectedKeys().hasOnly(['label', 'updatedAt']);
+    }
+  }
+}
