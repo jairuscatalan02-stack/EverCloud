@@ -21,8 +21,18 @@ jobs:
           distribution: temurin
           java-version: '21'
 
-      - name: Set up Gradle
+      - name: Set up Android SDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android 36.1 SDK & accept licenses
+        run: |
+          (yes || true) | sdkmanager --licenses > /dev/null 2>&1 || true
+          sdkmanager --install "platforms;android-36.1" "build-tools;36.0.0" < /dev/null
+
+      - name: Set up Gradle 9.3.1
         uses: gradle/actions/setup-gradle@v4
+        with:
+          gradle-version: '9.3.1'
 
       - name: Ensure debug keystore exists
         run: |
@@ -32,13 +42,16 @@ jobs:
               -keyalg RSA -keysize 2048 -validity 10000 \
               -dname "CN=Android Debug,O=Android,C=US"
           fi
-          keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:"
-
-      - name: Make gradlew executable
-        run: chmod +x gradlew
+          (keytool -list -v -keystore debug.keystore -alias androiddebugkey -storepass android -keypass android | grep -E "SHA1:|SHA256:") || true
 
       - name: Build Debug APK
-        run: ./gradlew :app:assembleDebug
+        run: |
+          if [ -f ./gradlew ]; then
+            chmod +x ./gradlew
+            ./gradlew :app:assembleDebug --no-daemon --stacktrace
+          else
+            gradle :app:assembleDebug --no-daemon --stacktrace
+          fi
 
       - name: Prepare named APK
         run: cp app/build/outputs/apk/debug/app-debug.apk EverCloud.apk
@@ -50,10 +63,10 @@ jobs:
           path: EverCloud.apk
           if-no-files-found: error
 
-      - name: Publish GitHub Release with direct APK download
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: v1.0.${{ github.run_number }}
-          name: EverCloud v1.0.${{ github.run_number }}
-          body: Direct installable universal APK (32-bit & 64-bit, Android 7.0+).
-          files: EverCloud.apk
+      - name: Publish GitHub Release
+        continue-on-error: true
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          TAG="v1.0.${{ github.run_number }}"
+          gh release create "$TAG" EverCloud.apk --title "EverCloud $TAG" --notes "Universal Android APK (32-bit & 64-bit, Android 7.0+)."
